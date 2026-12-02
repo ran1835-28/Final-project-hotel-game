@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pool Care Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-display: 'Fredoka', cursive, sans-serif;
+      --font-body: 'Nunito', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-body);
+      background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+    }
+
+    /* Custom tactile game buttons */
+    .btn-game {
+      transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease, filter 0.15s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22);
+    }
+    .btn-game:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22);
+    }
+    .btn-game:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+    }
+    .btn-game:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Chemical Bottle Styling */
+    .chem-bottle {
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+    .chem-bottle:hover {
+      transform: translateY(-4px) scale(1.03);
+    }
+    .chem-bottle:active, .chem-bottle.pouring-chem {
+      transform: rotate(-28deg) translateY(-6px) scale(1.06);
+    }
+
+    /* Bubble animation in bucket */
+    @keyframes rise {
+      0% { transform: translateY(0) scale(0.6); opacity: 0.9; }
+      100% { transform: translateY(-55px) scale(1.3); opacity: 0; }
+    }
+    .bubble-dot {
+      animation: rise 1.1s infinite ease-in;
+    }
+
+    /* Pulse glow for ready buttons */
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.75), 0 4px 0 rgba(0,0,0,0.2); }
+      70% { box-shadow: 0 0 0 12px rgba(34, 197, 94, 0), 0 4px 0 rgba(0,0,0,0.2); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0), 0 4px 0 rgba(0,0,0,0.2); }
+    }
+    .ready-pulse {
+      animation: pulse-ring 1.6s infinite;
+    }
+
+    /* Custom Scrollbar for small screens if needed */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.4);
+      border-radius: 999px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <!-- TOP HUD HEADER -->
+  <header class="bg-white/95 backdrop-blur-md border-b-4 border-sky-300 px-3 py-2 sm:px-5 flex flex-wrap items-center justify-between gap-2 z-20 shadow-md shrink-0">
+    <!-- Brand & Level Selector -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white text-xl shadow-inner border-2 border-white">
+        🏊
+      </div>
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold text-sky-900 leading-none tracking-tight">Pool Care Pro</h1>
+        <div class="flex items-center gap-1.5 mt-0.5">
+          <span id="level-badge" class="text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+            Level 1: Backyard Oasis
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step Progress Pills -->
+    <div class="hidden md:flex items-center gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+      <div id="step-pill-1" class="flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-extrabold bg-sky-500 text-white shadow-sm transition-all">
+        <span>🧪</span> 1. Mix Chemicals
+      </div>
+      <span class="text-slate-400 font-bold">➔</span>
+      <div id="step-pill-2" class="flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-extrabold text-slate-500 transition-all">
+        <span>🪣</span> 2. Pour & Clear
+      </div>
+      <span class="text-slate-400 font-bold">➔</span>
+      <div id="step-pill-3" class="flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-extrabold text-slate-500 transition-all">
+        <span>🧽</span> 3. Dry Deck
+      </div>
+    </div>
+
+    <!-- Right Controls: Timer, Score, Sound, Restart -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="flex items-center gap-1.5 bg-sky-50 border-2 border-sky-200 px-2.5 py-1 rounded-xl">
+        <span class="text-base">⏱️</span>
+        <span id="hud-timer" class="font-display font-bold text-base sm:text-lg text-sky-900 tabular-nums">01:30</span>
+      </div>
+      <div class="flex items-center gap-1.5 bg-amber-50 border-2 border-amber-200 px-2.5 py-1 rounded-xl">
+        <span class="text-base">⭐</span>
+        <span id="hud-score" class="font-display font-bold text-base sm:text-lg text-amber-800 tabular-nums">0</span>
+      </div>
+      <button id="btn-sound" title="Toggle Sound" class="btn-game bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-lg">
+        🔊
+      </button>
+      <button id="btn-reset" title="Restart Level" class="btn-game bg-rose-100 hover:bg-rose-200 text-rose-700 border-2 border-rose-300 px-2.5 sm:px-3 h-9 sm:h-10 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1">
+        🔄 <span class="hidden sm:inline">Reset</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+
+    <!-- LEFT PANEL: POOL DECK & WATER SIMULATION CANVAS -->
+    <section class="relative flex-1 h-[54%] lg:h-full bg-amber-100 overflow-hidden flex flex-col">
+      <!-- Floating Instructional Banner -->
+      <div class="absolute top-3 left-3 right-3 z-10 pointer-events-none flex justify-between items-start gap-2">
+        <div id="instruction-banner" class="bg-white/95 backdrop-blur-md border-2 border-sky-300 shadow-lg rounded-2xl px-3.5 py-2 max-w-md pointer-events-auto transition-all">
+          <div class="flex items-center gap-2">
+            <span id="banner-icon" class="text-xl">🧪</span>
+            <div>
+              <p id="banner-title" class="font-display font-bold text-sm sm:text-base text-sky-950 leading-tight">Step 1: Balance the Pool Chemicals</p>
+              <p id="banner-sub" class="text-xs text-slate-600 font-semibold">Read the test strip and dose chemicals into the mixing bucket until all 3 bars hit green!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Water Clarity & Deck Dryness Mini Meters -->
+        <div class="bg-white/95 backdrop-blur-md border-2 border-sky-200 shadow-lg rounded-2xl p-2.5 flex flex-col gap-1.5 min-w-[140px] sm:min-w-[165px]">
+          <div>
+            <div class="flex justify-between text-[11px] font-extrabold text-slate-600 mb-0.5">
+              <span>💧 Water Clarity</span>
+              <span id="clarity-pct" class="text-emerald-600">12%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden border border-slate-300">
+              <div id="clarity-bar" class="h-full bg-gradient-to-r from-lime-500 via-teal-400 to-cyan-400 transition-all duration-300" style="width: 12%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] font-extrabold text-slate-600 mb-0.5">
+              <span>☀️ Deck Dryness</span>
+              <span id="dryness-pct" class="text-amber-600">65%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden border border-slate-300">
+              <div id="dryness-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-200" style="width: 65%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Canvas Container -->
+      <div id="canvas-wrapper" class="w-full h-full relative cursor-crosshair">
+        <canvas id="pool-canvas"></canvas>
+      </div>
+
+      <!-- Bottom Tool Bar Overlay on Canvas (for Stage 2 & 3) -->
+      <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 sm:gap-3 bg-white/95 backdrop-blur-md px-3 py-2 rounded-2xl border-2 border-sky-300 shadow-xl">
+        <button id="tool-bucket" disabled class="btn-game flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl font-display font-bold text-xs sm:text-sm bg-cyan-500 text-white border-2 border-cyan-600">
+          <span class="text-lg">🪣</span>
+          <span>Pour Bucket</span>
+        </button>
+        <button id="tool-squeegee" class="btn-game flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl font-display font-bold text-xs sm:text-sm bg-amber-400 text-amber-950 border-2 border-amber-500">
+          <span class="text-lg">🧽</span>
+          <span>Squeegee Mop</span>
+        </button>
+        <div id="pour-rate-indicator" class="hidden sm:flex flex-col items-center px-2 border-l border-slate-200">
+          <span class="text-[10px] font-extrabold uppercase text-slate-500">Pour Control</span>
+          <span class="text-xs font-bold text-sky-700">Hold near center!</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: CHEMICAL MIXING WORKBENCH -->
+    <aside class="w-full lg:w-[410px] xl:w-[440px] h-[46%] lg:h-full bg-slate-50 border-t-4 lg:border-t-0 lg:border-l-4 border-sky-300 flex flex-col justify-between p-3 sm:p-4 overflow-y-auto z-10 shadow-2xl">
+      
+      <!-- Test Strip & Chemical Gauges Card -->
+      <div class="bg-white rounded-2xl p-3 border-2 border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-1.5">
+            <span class="text-lg">📋</span>
+            <h2 class="font-display font-bold text-base text-slate-800">Water Test Strip</h2>
+          </div>
+          <span id="mix-status-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">
+            Needs Balancing
+          </span>
+        </div>
+
+        <!-- 3 Parameter Bars -->
+        <div class="space-y-2.5">
+          <!-- pH Gauge -->
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-0.5">
+              <span class="text-slate-700">pH Level <span class="text-slate-400 font-normal">(Target: 7.4 - 7.6)</span></span>
+              <span id="val-ph" class="font-extrabold text-rose-600 tabular-nums">6.6 (Low)</span>
+            </div>
+            <div class="relative h-4 bg-slate-200 rounded-full overflow-hidden border border-slate-300">
+              <!-- Target Zone Highlight -->
+              <div id="zone-ph" class="absolute top-0 bottom-0 bg-emerald-400/45 border-x-2 border-emerald-600" style="left: 44%; width: 16%;"></div>
+              <!-- Current Marker -->
+              <div id="marker-ph" class="absolute top-0 bottom-0 w-3 -ml-1.5 bg-slate-900 rounded-full border-2 border-white shadow transition-all duration-200" style="left: 20%;"></div>
+            </div>
+          </div>
+
+          <!-- Chlorine Gauge -->
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-0.5">
+              <span class="text-slate-700">Free Chlorine <span class="text-slate-400 font-normal">(Target: 2 - 4 ppm)</span></span>
+              <span id="val-cl" class="font-extrabold text-rose-600 tabular-nums">0.5 ppm (Low)</span>
+            </div>
+            <div class="relative h-4 bg-slate-200 rounded-full overflow-hidden border border-slate-300">
+              <div id="zone-cl" class="absolute top-0 bottom-0 bg-emerald-400/45 border-x-2 border-emerald-600" style="left: 38%; width: 22%;"></div>
+              <div id="marker-cl" class="absolute top-0 bottom-0 w-3 -ml-1.5 bg-slate-900 rounded-full border-2 border-white shadow transition-all duration-200" style="left: 10%;"></div>
+            </div>
+          </div>
+
+          <!-- Alkalinity Gauge -->
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-0.5">
+              <span class="text-slate-700">Total Alkalinity <span class="text-slate-400 font-normal">(Target: 90 - 120)</span></span>
+              <span id="val-alk" class="font-extrabold text-rose-600 tabular-nums">55 ppm (Low)</span>
+            </div>
+            <div class="relative h-4 bg-slate-200 rounded-full overflow-hidden border border-slate-300">
+              <div id="zone-alk" class="absolute top-0 bottom-0 bg-emerald-400/45 border-x-2 border-emerald-600" style="left: 45%; width: 20%;"></div>
+              <div id="marker-alk" class="absolute top-0 bottom-0 w-3 -ml-1.5 bg-slate-900 rounded-full border-2 border-white shadow transition-all duration-200" style="left: 22%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mixing Bucket & Chemical Bottles Workbench -->
+      <div class="my-2 bg-gradient-to-b from-sky-100/70 to-slate-200/70 rounded-2xl p-3 border-2 border-slate-300 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">🧪 Chemical Dosing Station</span>
+          <button id="btn-dump-bucket" class="text-xs font-bold text-rose-600 hover:text-rose-800 underline">
+            Empty & Reset Mix
+          </button>
+        </div>
+
+        <!-- Bottles Grid + Live Mixing Bucket -->
+        <div class="grid grid-cols-5 gap-2 items-end">
+          <!-- Bottle 1: pH Up -->
+          <button onclick="addChemical('phUp')" id="chem-phUp" class="chem-bottle flex flex-col items-center bg-white p-1.5 rounded-xl border-2 border-rose-300 shadow-sm">
+            <div class="w-8 h-10 sm:w-9 sm:h-12 rounded-t-lg rounded-b-md bg-gradient-to-b from-rose-400 to-rose-600 flex items-center justify-center text-white font-display font-bold text-xs shadow-inner relative">
+              <div class="w-4 h-2 bg-slate-800 absolute -top-2 rounded-t-sm"></div>
+              pH+
+            </div>
+            <span class="text-[10px] font-extrabold text-slate-700 mt-1 leading-tight text-center">pH Up</span>
+          </button>
+
+          <!-- Bottle 2: pH Down -->
+          <button onclick="addChemical('phDown')" id="chem-phDown" class="chem-bottle flex flex-col items-center bg-white p-1.5 rounded-xl border-2 border-amber-300 shadow-sm">
+            <div class="w-8 h-10 sm:w-9 sm:h-12 rounded-t-lg rounded-b-md bg-gradient-to-b from-amber-400 to-orange-500 flex items-center justify-center text-white font-display font-bold text-xs shadow-inner relative">
+              <div class="w-4 h-2 bg-slate-800 absolute -top-2 rounded-t-sm"></div>
+              pH-
+            </div>
+            <span class="text-[10px] font-extrabold text-slate-700 mt-1 leading-tight text-center">pH Down</span>
+          </button>
+
+          <!-- Bottle 3: Liquid Chlorine -->
+          <button onclick="addChemical('chlorine')" id="chem-chlorine" class="chem-bottle flex flex-col items-center bg-white p-1.5 rounded-xl border-2 border-cyan-300 shadow-sm">
+            <div class="w-8 h-10 sm:w-9 sm:h-12 rounded-t-lg rounded-b-md bg-gradient-to-b from-cyan-400 to-blue-600 flex items-center justify-center text-white font-display font-bold text-xs shadow-inner relative">
+              <div class="w-4 h-2 bg-slate-800 absolute -top-2 rounded-t-sm"></div>
+              CL₂
+            </div>
+            <span class="text-[10px] font-extrabold text-slate-700 mt-1 leading-tight text-center">Chlorine</span>
+          </button>
+
+          <!-- Bottle 4: Alkalinity -->
+          <button onclick="addChemical('alkalinity')" id="chem-alkalinity" class="chem-bottle flex flex-col items-center bg-white p-1.5 rounded-xl border-2 border-violet-300 shadow-sm">
+            <div class="w-8 h-10 sm:w-9 sm:h-12 rounded-t-lg rounded-b-md bg-gradient-to-b from-violet-400 to-purple-600 flex items-center justify-center text-white font-display font-bold text-xs shadow-inner relative">
+              <div class="w-4 h-2 bg-slate-800 absolute -top-2 rounded-t-sm"></div>
+              ALK+
+            </div>
+            <span class="text-[10px] font-extrabold text-slate-700 mt-1 leading-tight text-center">Alkalinity</span>
+          </button>
+
+          <!-- Mixing Bucket Visual -->
+          <div class="flex flex-col items-center">
+            <div id="bucket-visual" class="w-14 h-16 sm:w-16 sm:h-20 rounded-b-2xl rounded-t-sm border-4 border-slate-600 bg-slate-100 relative overflow-hidden shadow-md flex items-end">
+              <!-- Liquid inside bucket -->
+              <div id="bucket-liquid" class="w-full transition-all duration-300 relative" style="height: 35%; background-color: #84cc16;">
+                <!-- Animated bubbles when unstable or mixing -->
+                <div id="bucket-bubbles" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
+              </div>
+              <span id="bucket-emoji" class="absolute inset-0 flex items-center justify-center text-lg drop-shadow">🧪</span>
+            </div>
+            <span class="text-[10px] font-extrabold text-slate-700 mt-1">Mix Bucket</span>
+          </div>
+        </div>
+
+        <!-- Warning / Tip Line -->
+        <p id="chem-feedback-msg" class="text-xs font-bold text-center text-slate-600 bg-white/80 py-1 px-2 rounded-lg border border-slate-200">
+          Tap bottles to dose. Watch out—chemicals interact slightly!
+        </p>
+      </div>
+
+      <!-- Primary Action CTA Button -->
+      <button id="btn-ready-pour" disabled class="btn-game w-full py-3 px-4 rounded-2xl font-display font-bold text-base sm:text-lg bg-emerald-500 text-white border-2 border-emerald-700 flex items-center justify-center gap-2 shadow-lg">
+        <span>🔒</span>
+        <span id="btn-ready-pour-text">Balance All 3 Chemicals to Unlock Pour</span>
+      </button>
+
+    </aside>
+  </main>
+
+  <!-- MODAL OVERLAY: START / LEVEL COMPLETE / GAME OVER -->
+  <div id="modal-overlay" class="fixed inset-0 bg-slate-950/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 border-4 border-sky-400 shadow-2xl text-center transform transition-all">
+      <div id="modal-emoji" class="text-6xl mb-2">🏊‍♂️</div>
+      <h2 id="modal-title" class="font-display font-bold text-2xl sm:text-3xl text-sky-950 mb-2">Pool Care Pro</h2>
+      <p id="modal-desc" class="text-sm sm:text-base text-slate-600 font-semibold mb-4 leading-relaxed">
+        Turn murky green pools into sparkling paradise! Balance the water chemistry, pour the mix smoothly without splashing the deck, and squeegee any wet puddles dry!
+      </p>
+
+      <!-- Star Rating / Stats Box (shown on level end) -->
+      <div id="modal-stats" class="hidden bg-sky-50 rounded-2xl p-4 mb-5 border-2 border-sky-200">
+        <div id="modal-stars" class="text-3xl mb-2 tracking-widest">⭐⭐⭐</div>
+        <div class="grid grid-cols-2 gap-2 text-xs font-bold text-slate-700">
+          <div class="bg-white p-2 rounded-xl border border-sky-100">
+            <span class="block text-slate-400">Time Bonus</span>
+            <span id="stat-time" class="text-base font-extrabold text-sky-700">+450</span>
+          </div>
+          <div class="bg-white p-2 rounded-xl border border-sky-100">
+            <span class="block text-slate-400">Total Score</span>
+            <span id="stat-total" class="text-base font-extrabold text-amber-600">1,250</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Select Pills -->
+      <div class="mb-5">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400 block mb-2">Select Pool Contract</span>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="selectLevel(0)" id="lvl-btn-0" class="btn-game py-2 px-2 rounded-xl text-xs font-extrabold bg-sky-500 text-white border-2 border-sky-600">
+            1. Backyard
+          </button>
+          <button onclick="selectLevel(1)" id="lvl-btn-1" class="btn-game py-2 px-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 border-2 border-slate-300">
+            2. Resort Spa
+          </button>
+          <button onclick="selectLevel(2)" id="lvl-btn-2" class="btn-game py-2 px-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 border-2 border-slate-300">
+            3. Lap Pool
+          </button>
+        </div>
+      </div>
+
+      <button id="modal-start-btn" class="btn-game w-full py-3.5 px-6 rounded-2xl font-display font-bold text-lg bg-gradient-to-r from-emerald-400 to-teal-500 text-white border-2 border-emerald-600 shadow-lg">
+        Start Shift! 🚀
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * POOL CARE PRO - Single-File HTML5 Simulation Game
+     * Mechanics:
+     * 1. Chemical Balancing (pH, Chlorine, Alkalinity with realistic cross-effects)
+     * 2. Interactive Pouring onto Pool Canvas (dynamic algae-to-turquoise dispersion + splash physics)
+     * 3. Deck Squeegee Cleanup (wipe wet puddles & hazard cones before timer expires)
+     * 4. Procedural Web Audio API Sound Effects
+     */
+
+    // ==========================================
+    // 1. WEB AUDIO SYNTHESIZER (Zero External Assets)
+    // ==========================================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playBubble(pitch = 400) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 1.85, now + 0.14);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+
+      playFizzWarning() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.linearRampToValueAtTime(95, now + 0.25);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.27);
+      }
+
+      playPourSplash(isDeckSplash = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Filtered white noise burst for liquid splash
+        const bufferSize = this.ctx.sampleRate * 0.18;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(isDeckSplash ? 1200 : 650, now);
+        filter.Q.value = 1.4;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(isDeckSplash ? 0.22 : 0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+
+      playSqueegee() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(720 + Math.random() * 180, now);
+        osc.frequency.exponentialRampToValueAtTime(1150, now + 0.08);
+
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      playSuccessChime() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.09;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        });
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    // ==========================================
+    // 2. LEVEL CONFIGURATIONS
+    // ==========================================
+    const LEVELS = [
+      {
+        name: "Level 1: Backyard Oasis",
+        timeLimit: 95,
+        initial: { ph: 6.7, cl: 0.6, alk: 60 },
+        targets: {
+          ph: [7.3, 7.7],
+          cl: [2.0, 4.0],
+          alk: [85, 125]
+        },
+        initialPuddles: 4,
+        poolShape: 'rounded',
+        toy: '🛟'
+      },
+      {
+        name: "Level 2: Sunset Resort Spa",
+        timeLimit: 85,
+        initial: { ph: 8.2, cl: 0.2, alk: 50 },
+        targets: {
+          ph: [7.35, 7.65],
+          cl: [2.5, 4.0],
+          alk: [90, 120]
+        },
+        initialPuddles: 6,
+        poolShape: 'kidney',
+        toy: '🦩'
+      },
+      {
+        name: "Level 3: Olympic Lap Pool",
+        timeLimit: 75,
+        initial: { ph: 6.4, cl: 0.0, alk: 145 },
+        targets: {
+          ph: [7.4, 7.6],
+          cl: [3.0, 4.2],
+          alk: [95, 115]
+        },
+        initialPuddles: 8,
+        poolShape: 'lap',
+        toy: ' BeachBall'
+      }
+    ];
+
+    // ==========================================
+    // 3. GAME STATE
+    // ==========================================
+    const state = {
+      levelIndex: 0,
+      phase: 'MIXING', // 'MIXING' | 'POURING' | 'CLEANING' | 'COMPLETE' | 'GAMEOVER'
+      isPlaying: false,
+      timeLeft: 95,
+      score: 0,
+      // Chemical values
+      chem: { ph: 6.7, cl: 0.6, alk: 60 },
+      mixVolume: 20, // % fill in bucket
+      isBalanced: false,
+      isUnstable: false,
+      // Water & Pouring
+      waterClarity: 0.10, // 0 (algae green) to 1 (crystal turquoise)
+      bucketRemaining: 1.0, // 1.0 down to 0
+      activeTool: 'NONE', // 'BUCKET' | 'SQUEEGEE'
+      isPointerDown: false,
+      pointerPos: { x: 0, y: 0 },
+      lastPointerPos: { x: 0, y: 0 },
+      holdDuration: 0,
+      // Visual particles & puddles
+      ripples: [],
+      swirls: [],
+      splashes: [],
+      puddles: [],
+      causticOffset: 0
+    };
+
+    // ==========================================
+    // 4. DOM REFERENCES
+    // ==========================================
+    const canvas = document.getElementById('pool-canvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvas-wrapper');
+
+    const elTimer = document.getElementById('hud-timer');
+    const elScore = document.getElementById('hud-score');
+    const elLevelBadge = document.getElementById('level-badge');
+
+    const elClarityPct = document.getElementById('clarity-pct');
+    const elClarityBar = document.getElementById('clarity-bar');
+    const elDrynessPct = document.getElementById('dryness-pct');
+    const elDrynessBar = document.getElementById('dryness-bar');
+
+    const elBannerIcon = document.getElementById('banner-icon');
+    const elBannerTitle = document.getElementById('banner-title');
+    const elBannerSub = document.getElementById('banner-sub');
+
+    const btnToolBucket = document.getElementById('tool-bucket');
+    const btnToolSqueegee = document.getElementById('tool-squeegee');
+    const btnReadyPour = document.getElementById('btn-ready-pour');
+    const btnReadyPourText = document.getElementById('btn-ready-pour-text');
+
+    const modalOverlay = document.getElementById('modal-overlay');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDesc = document.getElementById('modal-desc');
+    const modalEmoji = document.getElementById('modal-emoji');
+    const modalStats = document.getElementById('modal-stats');
+    const modalStartBtn = document.getElementById('modal-start-btn');
+
+    // ==========================================
+    // 5. CHEMICAL MIXING LOGIC & UI UPDATES
+    // ==========================================
+    function addChemical(type) {
+      if (!state.isPlaying) return;
+      if (state.phase !== 'MIXING') {
+        showChemFeedback("You're already in the pool/deck phase! Reset mix to remix.", true);
+        return;
+      }
+
+      // Animate bottle click
+      const btn = document.getElementById(`chem-${type}`);
+      if (btn) {
+        btn.classList.add('pouring-chem');
+        setTimeout(() => btn.classList.remove('pouring-chem'), 220);
+      }
+
+      state.mixVolume = Math.min(100, state.mixVolume + 12);
+
+      // Realistic chemical dosing with gentle cross-interactions
+      switch (type) {
+        case 'phUp':
+          state.chem.ph += 0.25;
+          state.chem.alk += 4;
+          sfx.playBubble(440);
+          break;
+        case 'phDown':
+          state.chem.ph -= 0.25;
+          state.chem.alk -= 8;
+          sfx.playBubble(340);
+          break;
+        case 'chlorine':
+          state.chem.cl += 0.85;
+          state.chem.ph += 0.05;
+          sfx.playBubble(520);
+          break;
+        case 'alkalinity':
+          state.chem.alk += 18;
+          state.chem.ph += 0.08;
+          sfx.playBubble(390);
+          break;
+      }
+
+      // Clamp values to realistic test strip bounds
+      state.chem.ph = Math.max(6.0, Math.min(8.6, Number(state.chem.ph.toFixed(2))));
+      state.chem.cl = Math.max(0.0, Math.min(6.5, Number(state.chem.cl.toFixed(2))));
+      state.chem.alk = Math.max(20, Math.min(180, Math.round(state.chem.alk)));
+
+      evaluateChemistry();
+    }
+
+    function resetMix() {
+      const lvl = LEVELS[state.levelIndex];
+      state.chem = { ...lvl.initial };
+      state.mixVolume = 20;
+      state.phase = 'MIXING';
+      state.bucketRemaining = 1.0;
+      state.activeTool = 'NONE';
+      sfx.playBubble(280);
+      evaluateChemistry();
+      updatePhaseUI();
+    }
+
+    function evaluateChemistry() {
+      const lvl = LEVELS[state.levelIndex];
+      const { ph, cl, alk } = state.chem;
+
+      const phOk = ph >= lvl.targets.ph[0] && ph <= lvl.targets.ph[1];
+      const clOk = cl >= lvl.targets.cl[0] && cl <= lvl.targets.cl[1];
+      const alkOk = alk >= lvl.targets.alk[0] && alk <= lvl.targets.alk[1];
+
+      // Check overdose instability
+      const isOverdosed = ph > 8.1 || ph < 6.3 || cl > 5.2 || alk > 155;
+      state.isUnstable = isOverdosed;
+      state.isBalanced = phOk && clOk && alkOk && !isOverdosed;
+
+      if (isOverdosed) {
+        sfx.playFizzWarning();
+        showChemFeedback("⚠️ Chemical Overdose! Mix is fizzing wildly—empty & rebalance!", true);
+      } else if (state.isBalanced) {
+        showChemFeedback("✨ Perfect Formula! Click 'Pour Into Pool' below!", false);
+      } else {
+        showChemFeedback("Adjust doses until pH, Chlorine & Alkalinity sit in the green zones.", false);
+      }
+
+      updateChemicalGaugesUI(phOk, clOk, alkOk);
+    }
+
+    function showChemFeedback(msg, isWarn) {
+      const el = document.getElementById('chem-feedback-msg');
+      el.textContent = msg;
+      el.className = isWarn
+        ? "text-xs font-extrabold text-center text-rose-700 bg-rose-100 py-1.5 px-2 rounded-lg border border-rose-300"
+        : "text-xs font-bold text-center text-slate-700 bg-white/90 py-1.5 px-2 rounded-lg border border-slate-200";
+    }
+
+    function updateChemicalGaugesUI(phOk, clOk, alkOk) {
+      const lvl = LEVELS[state.levelIndex];
+      const { ph, cl, alk } = state.chem;
+
+      // Update numeric labels
+      const elPh = document.getElementById('val-ph');
+      elPh.textContent = `${ph.toFixed(1)} ${phOk ? '✓' : ph < lvl.targets.ph[0] ? '(Low)' : '(High)'}`;
+      elPh.className = `font-extrabold tabular-nums ${phOk ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      const elCl = document.getElementById('val-cl');
+      elCl.textContent = `${cl.toFixed(1)} ppm ${clOk ? '✓' : cl < lvl.targets.cl[0] ? '(Low)' : '(High)'}`;
+      elCl.className = `font-extrabold tabular-nums ${clOk ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      const elAlk = document.getElementById('val-alk');
+      elAlk.textContent = `${alk} ppm ${alkOk ? '✓' : alk < lvl.targets.alk[0] ? '(Low)' : '(High)'}`;
+      elAlk.className = `font-extrabold tabular-nums ${alkOk ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      // Position target zones & current markers
+      // pH range: 6.0 to 8.6
+      const phPct = ((ph - 6.0) / 2.6) * 100;
+      const phZoneLeft = ((lvl.targets.ph[0] - 6.0) / 2.6) * 100;
+      const phZoneWidth = ((lvl.targets.ph[1] - lvl.targets.ph[0]) / 2.6) * 100;
+      document.getElementById('marker-ph').style.left = `${Math.max(3, Math.min(97, phPct))}%`;
+      document.getElementById('zone-ph').style.left = `${phZoneLeft}%`;
+      document.getElementById('zone-ph').style.width = `${phZoneWidth}%`;
+
+      // Chlorine range: 0 to 6.5
+      const clPct = (cl / 6.5) * 100;
+      const clZoneLeft = (lvl.targets.cl[0] / 6.5) * 100;
+      const clZoneWidth = ((lvl.targets.cl[1] - lvl.targets.cl[0]) / 6.5) * 100;
+      document.getElementById('marker-cl').style.left = `${Math.max(3, Math.min(97, clPct))}%`;
+      document.getElementById('zone-cl').style.left = `${clZoneLeft}%`;
+      document.getElementById('zone-cl').style.width = `${clZoneWidth}%`;
+
+      // Alkalinity range: 20 to 180 (span 160)
+      const alkPct = ((alk - 20) / 160) * 100;
+      const alkZoneLeft = ((lvl.targets.alk[0] - 20) / 160) * 100;
+      const alkZoneWidth = ((lvl.targets.alk[1] - lvl.targets.alk[0]) / 160) * 100;
+      document.getElementById('marker-alk').style.left = `${Math.max(3, Math.min(97, alkPct))}%`;
+      document.getElementById('zone-alk').style.left = `${alkZoneLeft}%`;
+      document.getElementById('zone-alk').style.width = `${alkZoneWidth}%`;
+
+      // Update Bucket Liquid Visual
+      const bucketLiquid = document.getElementById('bucket-liquid');
+      const bucketBubbles = document.getElementById('bucket-bubbles');
+      const bucketEmoji = document.getElementById('bucket-emoji');
+      const statusBadge = document.getElementById('mix-status-badge');
+
+      bucketLiquid.style.height = `${state.mixVolume}%`;
+
+      if (state.isUnstable) {
+        bucketLiquid.style.backgroundColor = '#f43f5e';
+        bucketEmoji.textContent = '💥';
+        statusBadge.textContent = 'Unstable Overdose!';
+        statusBadge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-600 text-white';
+        spawnBucketBubbles(bucketBubbles, 6);
+      } else if (state.isBalanced) {
+        bucketLiquid.style.backgroundColor = '#06b6d4';
+        bucketEmoji.textContent = '✨';
+        statusBadge.textContent = 'Balanced & Ready!';
+        statusBadge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+        spawnBucketBubbles(bucketBubbles, 3);
+      } else {
+        bucketLiquid.style.backgroundColor = '#84cc16';
+        bucketEmoji.textContent = '🧪';
+        statusBadge.textContent = 'Needs Balancing';
+        statusBadge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+        bucketBubbles.innerHTML = '';
+      }
+
+      // Unlock / Lock Ready Pour Button
+      if (state.isBalanced && state.phase === 'MIXING') {
+        btnReadyPour.disabled = false;
+        btnReadyPour.classList.add('ready-pulse');
+        btnReadyPourText.textContent = 'Pour Balanced Mix Into Pool! ➔';
+        btnReadyPour.querySelector('span').textContent = '🪣';
+      } else {
+        btnReadyPour.disabled = true;
+        btnReadyPour.classList.remove('ready-pulse');
+        btnReadyPourText.textContent = state.phase === 'MIXING'
+          ? 'Balance All 3 Chemicals to Unlock Pour'
+          : 'Solution Prepared!';
+        btnReadyPour.querySelector('span').textContent = state.phase === 'MIXING' ? '🔒' : '✅';
+      }
+    }
+
+    function spawnBucketBubbles(container, count) {
+      container.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'bubble-dot absolute bottom-1 w-2 h-2 rounded-full bg-white/80';
+        dot.style.left = `${15 + Math.random() * 70}%`;
+        dot.style.animationDelay = `${Math.random() * 0.8}s`;
+        container.appendChild(dot);
+      }
+    }
+
+    // ==========================================
+    // 6. PHASE TRANSITIONS & TOOL SELECTION
+    // ==========================================
+    btnReadyPour.addEventListener('click', () => {
+      if (!state.isBalanced || state.phase !== 'MIXING') return;
+      state.phase = 'POURING';
+      state.activeTool = 'BUCKET';
+      state.score += 250;
+      sfx.playSuccessChime();
+      updateHUD();
+      updatePhaseUI();
+    });
+
+    btnToolBucket.addEventListener('click', () => {
+      if (state.phase === 'POURING' && state.bucketRemaining > 0) {
+        state.activeTool = 'BUCKET';
+        updatePhaseUI();
+      }
+    });
+
+    btnToolSqueegee.addEventListener('click', () => {
+      state.activeTool = 'SQUEEGEE';
+      updatePhaseUI();
+    });
+
+    function updatePhaseUI() {
+      // Top step pills
+      const p1 = document.getElementById('step-pill-1');
+      const p2 = document.getElementById('step-pill-2');
+      const p3 = document.getElementById('step-pill-3');
+
+      [p1, p2, p3].forEach(el => {
+        el.className = 'flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-extrabold text-slate-500 transition-all';
+      });
+
+      if (state.phase === 'MIXING') {
+        p1.className = 'flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-extrabold bg-sky-500 text-white shadow-sm transition-all';
+        elBannerIcon.textContent = '🧪';
+        elBannerTitle.textContent = 'Step 1: Balance the Pool Chemicals';
+        elBannerSub.textContent = 'Dose pH, Chlorine & Alkalinity bottles into the bucket until all 3 gauges are green.';
+        btnToolBucket.disabled = true;
+      } else if (state.phase === 'POURING') {
+        p2.className = 'flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-extrabold bg-cyan-500 text-white shadow-sm transition-all';
+        elBannerIcon.textContent = '🪣';
+        elBannerTitle.textContent = 'Step 2: Pour Solution Into the Pool!';
+        elBannerSub.textContent = 'Click & hold over the pool water to pour! Holding too long in one spot splashes the deck!';
+        btnToolBucket.disabled = false;
+      } else if (state.phase === 'CLEANING') {
+        p3.className = 'flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-extrabold bg-amber-500 text-white shadow-sm transition-all';
+        elBannerIcon.textContent = '🧽';
+        elBannerTitle.textContent = 'Step 3: Squeegee the Wet Pool Deck!';
+        elBannerSub.textContent = 'Drag your Squeegee across all wet puddles and splash spots until the deck is 100% dry!';
+        btnToolBucket.disabled = true;
+      }
+
+      // Highlight active bottom tool button
+      if (state.activeTool === 'BUCKET') {
+        btnToolBucket.classList.add('ring-4', 'ring-cyan-300');
+        btnToolSqueegee.classList.remove('ring-4', 'ring-amber-300');
+      } else if (state.activeTool === 'SQUEEGEE') {
+        btnToolSqueegee.classList.add('ring-4', 'ring-amber-300');
+        btnToolBucket.classList.remove('ring-4', 'ring-cyan-300');
+      } else {
+        btnToolBucket.classList.remove('ring-4', 'ring-cyan-300');
+        btnToolSqueegee.classList.remove('ring-4', 'ring-amber-300');
+      }
+    }
+
+    // ==========================================
+    // 7. CANVAS GEOMETRY, PUDDLES & INTERACTION
+    // ==========================================
+    function resizeCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+    });
+
+    function getPoolBounds() {
+      const w = canvasWrapper.clientWidth;
+      const h = canvasWrapper.clientHeight;
+      const marginX = Math.max(48, w * 0.14);
+      const marginTop = Math.max(92, h * 0.21);
+      const marginBottom = Math.max(76, h * 0.17);
+      return {
+        x: marginX,
+        y: marginTop,
+        w: Math.max(140, w - marginX * 2),
+        h: Math.max(120, h - marginTop - marginBottom),
+        cx: w / 2,
+        cy: marginTop + (h - marginTop - marginBottom) / 2
+      };
+    }
+
+    function isPointInPool(px, py) {
+      const p = getPoolBounds();
+      return px >= p.x && px <= p.x + p.w && py >= p.y && py <= p.y + p.h;
+    }
+
+    function generateInitialPuddles(count) {
+      state.puddles = [];
+      const w = canvasWrapper.clientWidth;
+      const h = canvasWrapper.clientHeight;
+      const p = getPoolBounds();
+
+      let attempts = 0;
+      while (state.puddles.length < count && attempts < 200) {
+        attempts++;
+        const rx = 45 + Math.random() * (w - 90);
+        const ry = 85 + Math.random() * (h - 160);
+        const radius = 26 + Math.random() * 16;
+
+        // Ensure puddle is outside the pool water + coping border
+        const pad = radius + 16;
+        const insidePool =
+          rx > p.x - pad &&
+          rx < p.x + p.w + pad &&
+          ry > p.y - pad &&
+          ry < p.y + p.h + pad;
+
+        if (!insidePool) {
+          state.puddles.push({
+            x: rx,
+            y: ry,
+            radius,
+            wetness: 1.0, // 1.0 -> 0.0 when squeegeed
+            hasCone: state.puddles.length < 3
+          });
+        }
+      }
+      updateDrynessMeter();
+    }
+
+    function spawnDeckSplash(x, y) {
+      // Clamp onto deck area near pool edge
+      const w = canvasWrapper.clientWidth;
+      const h = canvasWrapper.clientHeight;
+      const sx = Math.max(35, Math.min(w - 35, x));
+      const sy = Math.max(85, Math.min(h - 75, y));
+
+      if (!isPointInPool(sx, sy)) {
+        state.puddles.push({
+          x: sx,
+          y: sy,
+          radius: 22 + Math.random() * 12,
+          wetness: 1.0,
+          hasCone: false
+        });
+        sfx.playPourSplash(true);
+        updateDrynessMeter();
+      }
+    }
+
+    function updateDrynessMeter() {
+      const totalWet = state.puddles.reduce((acc, pud) => acc + pud.wetness, 0);
+      const maxRef = Math.max(4, LEVELS[state.levelIndex].initialPuddles);
+      const dryRatio = Math.max(0, Math.min(1, 1 - totalWet / maxRef));
+      const pct = Math.round(dryRatio * 100);
+
+      elDrynessPct.textContent = `${pct}%`;
+      elDrynessBar.style.width = `${pct}%`;
+      return pct;
+    }
+
+    // Pointer Events (Mouse + Touch unified)
+    function getPointerCoords(e) {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function handlePointerDown(e) {
+      if (!state.isPlaying) return;
+      sfx.init();
+      state.isPointerDown = true;
+      state.holdDuration = 0;
+      const pos = getPointerCoords(e);
+      state.pointerPos = pos;
+      state.lastPointerPos = pos;
+
+      if (state.activeTool === 'SQUEEGEE') {
+        wipePuddlesAt(pos.x, pos.y);
+      }
+    }
+
+    function handlePointerMove(e) {
+      if (!state.isPlaying) return;
+      const pos = getPointerCoords(e);
+      state.lastPointerPos = { ...state.pointerPos };
+      state.pointerPos = pos;
+
+      if (state.isPointerDown && state.activeTool === 'SQUEEGEE') {
+        wipePuddlesAt(pos.x, pos.y);
+      }
+    }
+
+    function handlePointerUp() {
+      state.isPointerDown = false;
+      state.holdDuration = 0;
+    }
+
+    canvasWrapper.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('mousemove', handlePointerMove);
+    window.addEventListener('mouseup', handlePointerUp);
+
+    canvasWrapper.addEventListener('touchstart', (e) => {
+      handlePointerDown(e);
+    }, { passive: true });
+    canvasWrapper.addEventListener('touchmove', (e) => {
+      handlePointerMove(e);
+    }, { passive: true });
+    window.addEventListener('touchend', handlePointerUp);
+
+    function wipePuddlesAt(x, y) {
+      let wipedAny = false;
+      const brushRadius = 36;
+
+      for (let i = state.puddles.length - 1; i >= 0; i--) {
+        const pud = state.puddles[i];
+        const dist = Math.hypot(x - pud.x, y - pud.y);
+        if (dist < pud.radius + brushRadius * 0.65) {
+          pud.wetness -= 0.14;
+          wipedAny = true;
+          if (pud.wetness <= 0) {
+            state.puddles.splice(i, 1);
+            state.score += 50;
+            updateHUD();
+          }
+        }
+      }
+
+      if (wipedAny) {
+        if (Math.random() < 0.35) sfx.playSqueegee();
+        const dryPct = updateDrynessMeter();
+        if (state.puddles.length === 0 && state.phase === 'CLEANING') {
+          completeLevel();
+        }
+      }
+    }
+
+    // ==========================================
+    // 8. MAIN SIMULATION & RENDER LOOP
+    // ==========================================
+    let lastTimestamp = 0;
+    let timerAccumulator = 0;
+    let pourSoundCooldown = 0;
+
+    function updateSimulation(dt) {
+      if (!state.isPlaying) return;
+
+      // Countdown Timer
+      timerAccumulator += dt;
+      if (timerAccumulator >= 1.0) {
+        timerAccumulator -= 1.0;
+        state.timeLeft = Math.max(0, state.timeLeft - 1);
+        updateHUD();
+        if (state.timeLeft === 0) {
+          triggerGameOver();
+          return;
+        }
+      }
+
+      // Animate water caustics
+      state.causticOffset += dt * 18;
+
+      // Handle Active Pouring Mechanic
+      if (state.isPointerDown && state.phase === 'POURING' && state.activeTool === 'BUCKET' && state.bucketRemaining > 0) {
+        const { x, y } = state.pointerPos;
+        const moveSpeed = Math.hypot(x - state.lastPointerPos.x, y - state.lastPointerPos.y);
+
+        // If stationary while pouring, holdDuration builds up -> splashing onto deck!
+        if (moveSpeed < 3) {
+          state.holdDuration += dt;
+        } else {
+          state.holdDuration = Math.max(0, state.holdDuration - dt * 1.5);
+        }
+
+        if (isPointInPool(x, y)) {
+          const pourRate = 0.42 * dt;
+          state.bucketRemaining = Math.max(0, state.bucketRemaining - pourRate);
+          state.waterClarity = Math.min(1.0, state.waterClarity + pourRate * 0.92);
+
+          // Spawn swirling turquoise rings & ripples
+          if (Math.random() < 0.45) {
+            state.ripples.push({
+              x: x + (Math.random() - 0.5) * 16,
+              y: y + (Math.random() - 0.5) * 16,
+              r: 6,
+              maxR: 65 + Math.random() * 45,
+              alpha: 0.85
+            });
+          }
+
+          state.swirls.push({
+            x,
+            y,
+            r: 14,
+            maxR: 95,
+            alpha: 0.65
+          });
+
+          // Pouring too long in one spot splashes water onto the deck!
+          if (state.holdDuration > 0.75 && Math.random() < 0.14) {
+            const p = getPoolBounds();
+            const edgeX = x < p.cx ? p.x - 28 : p.x + p.w + 28;
+            const edgeY = y < p.cy ? p.y - 28 : p.y + p.h + 28;
+            if (Math.random() < 0.5) {
+              spawnDeckSplash(edgeX, y);
+            } else {
+              spawnDeckSplash(x, edgeY);
+            }
+          }
+
+          pourSoundCooldown -= dt;
+          if (pourSoundCooldown <= 0) {
+            sfx.playPourSplash(false);
+            pourSoundCooldown = 0.16;
+          }
+
+          // Check if bucket finished pouring
+          if (state.bucketRemaining <= 0.01) {
+            state.bucketRemaining = 0;
+            state.waterClarity = 1.0;
+            state.score += 300;
+            sfx.playSuccessChime();
+            updateHUD();
+
+            if (state.puddles.length > 0) {
+              state.phase = 'CLEANING';
+              state.activeTool = 'SQUEEGEE';
+              updatePhaseUI();
+            } else {
+              completeLevel();
+            }
+          }
+        } else {
+          // Pouring directly onto deck creates puddles!
+          if (Math.random() < 0.18) {
+            spawnDeckSplash(x, y);
+          }
+        }
+      }
+
+      // Update clarity bar UI
+      const clarityPct = Math.round(state.waterClarity * 100);
+      elClarityPct.textContent = `${clarityPct}%`;
+      elClarityBar.style.width = `${clarityPct}%`;
+
+      // Update Ripples
+      for (let i = state.ripples.length - 1; i >= 0; i--) {
+        const rip = state.ripples[i];
+        rip.r += 55 * dt;
+        rip.alpha -= 0.75 * dt;
+        if (rip.alpha <= 0 || rip.r >= rip.maxR) {
+          state.ripples.splice(i, 1);
+        }
+      }
+
+      // Update Turquoise Chemical Swirls
+      for (let i = state.swirls.length - 1; i >= 0; i--) {
+        const sw = state.swirls[i];
+        sw.r += 42 * dt;
+        sw.alpha -= 0.45 * dt;
+        if (sw.alpha <= 0 || sw.r >= sw.maxR) {
+          state.swirls.splice(i, 1);
+        }
+      }
+    }
+
+    function drawScene() {
+      const w = canvasWrapper.clientWidth;
+      const h = canvasWrapper.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Draw Sunlit Terracotta / Sandstone Pool Deck Tiles
+      drawDeckTiles(w, h);
+
+      // 2. Draw Wet Puddles & Slippery Hazard Cones on Deck
+      drawPuddles();
+
+      // 3. Draw Swimming Pool Coping & Water
+      const p = getPoolBounds();
+      drawPool(p);
+
+      // 4. Draw Active Tool Cursor (Pouring Bucket or Squeegee)
+      drawActiveCursor();
+    }
+
+    function drawDeckTiles(w, h) {
+      // Warm sunlit deck base
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(0, 0, w, h);
+
+      const tileSize = 46;
+      ctx.strokeStyle = 'rgba(217, 119, 6, 0.22)';
+      ctx.lineWidth = 1.5;
+
+      for (let x = 0; x < w; x += tileSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y < h; y += tileSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+    }
+
+    function drawPuddles() {
+      state.puddles.forEach(pud => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0.2, pud.wetness);
+
+        // Puddle body
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.ellipse(pud.x, pud.y, pud.radius * 1.15, pud.radius * 0.85, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glossy specular reflection
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.beginPath();
+        ctx.ellipse(pud.x - pud.radius * 0.3, pud.y - pud.radius * 0.2, pud.radius * 0.35, pud.radius * 0.18, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cute Slippery Warning Cone Badge
+        if (pud.hasCone && pud.wetness > 0.4) {
+          ctx.font = '18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('⚠️', pud.x, pud.y - pud.radius * 0.55);
+        }
+
+        ctx.restore();
+      });
+    }
+
+    function lerpColor(c1, c2, t) {
+      const r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
+      const g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
+      const b = Math.round(c1[2] + (c2[2] - c1[2]) * t);
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function drawPool(p) {
+      // White stone coping rim around pool
+      ctx.save();
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      roundRect(ctx, p.x - 14, p.y - 14, p.w + 28, p.h + 28, 26);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner pool shadow
+      roundRect(ctx, p.x, p.y, p.w, p.h, 18);
+      ctx.clip();
+
+      // Interpolate water color from murky algae green [101, 148, 52] to sparkling turquoise [14, 195, 232]
+      const waterColor = lerpColor([101, 148, 52], [14, 195, 232], state.waterClarity);
+      ctx.fillStyle = waterColor;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+
+      // Animated sun caustics (brighter as clarity increases)
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.12 + state.waterClarity * 0.25})`;
+      ctx.lineWidth = 2;
+      const step = 42;
+      for (let gx = p.x - step; gx < p.x + p.w + step; gx += step) {
+        for (let gy = p.y - step; gy < p.y + p.h + step; gy += step) {
+          const waveX = Math.sin((gy + state.causticOffset) * 0.04) * 10;
+          const waveY = Math.cos((gx + state.causticOffset) * 0.04) * 10;
+          ctx.beginPath();
+          ctx.arc(gx + waveX, gy + waveY, 14, 0, Math.PI * 1.3);
+          ctx.stroke();
+        }
+      }
+
+      // Draw dispersing turquoise swirls from pouring
+      state.swirls.forEach(sw => {
+        const grad = ctx.createRadialGradient(sw.x, sw.y, 2, sw.x, sw.y, sw.r);
+        grad.addColorStop(0, `rgba(34, 211, 238, ${sw.alpha})`);
+        grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Draw expanding water ripples
+      state.ripples.forEach(rip => {
+        ctx.strokeStyle = `rgba(255, 255, 255, ${rip.alpha})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(rip.x, rip.y, rip.r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Pool Ladder (Top Right)
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(p.x + p.w - 42, p.y - 6);
+      ctx.lineTo(p.x + p.w - 42, p.y + 26);
+      ctx.moveTo(p.x + p.w - 22, p.y - 6);
+      ctx.lineTo(p.x + p.w - 22, p.y + 26);
+      ctx.stroke();
+
+      // Floating Pool Toy bobbing gently
+      const toyX = p.x + 48 + Math.sin(state.causticOffset * 0.05) * 8;
+      const toyY = p.y + p.h - 45 + Math.cos(state.causticOffset * 0.04) * 6;
+      ctx.font = '32px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(state.levelIndex === 1 ? '🦩' : '🛟', toyX, toyY);
+
+      // Inner pool wall depth shadow
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+      ctx.lineWidth = 8;
+      roundRect(ctx, p.x, p.y, p.w, p.h, 18);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawActiveCursor() {
+      const { x, y } = state.pointerPos;
+      if (x <= 0 && y <= 0) return;
+
+      ctx.save();
+      if (state.activeTool === 'BUCKET' && state.phase === 'POURING') {
+        ctx.translate(x, y);
+        if (state.isPointerDown) {
+          ctx.rotate(-0.65);
+          // Pouring liquid stream
+          ctx.fillStyle = '#22d3ee';
+          ctx.beginPath();
+          ctx.moveTo(-12, 6);
+          ctx.lineTo(-22, 42);
+          ctx.lineTo(-8, 42);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.font = '34px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🪣', 0, 0);
+      } else if (state.activeTool === 'SQUEEGEE') {
+        // Squeegee head visual
+        ctx.translate(x, y);
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2;
+        roundRect(ctx, -28, -8, 56, 12, 5);
+        ctx.fill();
+        ctx.stroke();
+        // Rubber blade
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(-26, 4, 52, 5);
+      }
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function gameLoop(timestamp) {
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
+      lastTimestamp = timestamp;
+
+      updateSimulation(dt);
+      drawScene();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ==========================================
+    // 9. LEVEL MANAGEMENT & MODALS
+    // ==========================================
+    function selectLevel(idx) {
+      state.levelIndex = idx;
+      [0, 1, 2].forEach(i => {
+        const btn = document.getElementById(`lvl-btn-${i}`);
+        if (i === idx) {
+          btn.className = 'btn-game py-2 px-2 rounded-xl text-xs font-extrabold bg-sky-500 text-white border-2 border-sky-600';
+        } else {
+          btn.className = 'btn-game py-2 px-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 border-2 border-slate-300';
+        }
+      });
+    }
+
+    function startLevel(idx = state.levelIndex) {
+      state.levelIndex = idx;
+      const lvl = LEVELS[idx];
+
+      state.phase = 'MIXING';
+      state.isPlaying = true;
+      state.timeLeft = lvl.timeLimit;
+      state.chem = { ...lvl.initial };
+      state.mixVolume = 20;
+      state.waterClarity = 0.10;
+      state.bucketRemaining = 1.0;
+      state.activeTool = 'NONE';
+      state.ripples = [];
+      state.swirls = [];
+
+      elLevelBadge.textContent = lvl.name;
+      modalOverlay.classList.add('hidden');
+      modalStats.classList.add('hidden');
+
+      resizeCanvas();
+      generateInitialPuddles(lvl.initialPuddles);
+      evaluateChemistry();
+      updatePhaseUI();
+      updateHUD();
+    }
+
+    function completeLevel() {
+      state.phase = 'COMPLETE';
+      state.isPlaying = false;
+      const timeBonus = state.timeLeft * 10;
+      state.score += timeBonus;
+      updateHUD();
+      sfx.playSuccessChime();
+
+      const stars = state.timeLeft > 40 ? '⭐⭐⭐' : state.timeLeft > 15 ? '⭐⭐' : '⭐';
+      modalEmoji.textContent = '🎉';
+      modalTitle.textContent = 'Sparkling Perfection!';
+      modalDesc.textContent = 'The water is crystal clear, balanced to perfection, and the pool deck is completely dry and safe!';
+      document.getElementById('modal-stars').textContent = stars;
+      document.getElementById('stat-time').textContent = `+${timeBonus}`;
+      document.getElementById('stat-total').textContent = state.score.toLocaleString();
+      modalStats.classList.remove('hidden');
+
+      const nextIdx = (state.levelIndex + 1) % LEVELS.length;
+      selectLevel(nextIdx);
+      modalStartBtn.textContent = nextIdx === 0 ? 'Play Again! 🔄' : `Next Contract: Level ${nextIdx + 1} ➔`;
+      modalOverlay.classList.remove('hidden');
+    }
+
+    function triggerGameOver() {
+      state.phase = 'GAMEOVER';
+      state.isPlaying = false;
+      sfx.playFizzWarning();
+
+      modalEmoji.textContent = '⏰';
+      modalTitle.textContent = "Time's Up!";
+      modalDesc.textContent = "Swimmers arrived before the pool and deck were ready. Let's give that pool another try!";
+      modalStats.classList.add('hidden');
+      modalStartBtn.textContent = 'Retry Contract 🔄';
+      modalOverlay.classList.remove('hidden');
+    }
+
+    function updateHUD() {
+      const mins = Math.floor(state.timeLeft / 60);
+      const secs = state.timeLeft % 60;
+      elTimer.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      elTimer.className = state.timeLeft <= 15
+        ? 'font-display font-bold text-base sm:text-lg text-rose-600 animate-pulse tabular-nums'
+        : 'font-display font-bold text-base sm:text-lg text-sky-900 tabular-nums';
+      elScore.textContent = state.score.toLocaleString();
+    }
+
+    // Header & Modal Button Listeners
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      sfx.muted = !sfx.muted;
+      e.currentTarget.textContent = sfx.muted ? '🔇' : '🔊';
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      startLevel(state.levelIndex);
+    });
+
+    document.getElementById('btn-dump-bucket').addEventListener('click', () => {
+      resetMix();
+    });
+
+    modalStartBtn.addEventListener('click', () => {
+      sfx.init();
+      startLevel(state.levelIndex);
+    });
+
+    // Boot Sequence on Window Load
+    window.onload = function () {
+      resizeCanvas();
+      generateInitialPuddles(LEVELS[0].initialPuddles);
+      evaluateChemistry();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
